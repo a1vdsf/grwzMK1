@@ -1,0 +1,60 @@
+/*
+文件：zy.css
+状态：已实现。
+单一职责：主页组件样式，只写 .home-view 与 .home-sentence；不放公共外壳、导航、背景规则。
+
+实现要点：
+  1. .home-view 占满页头以下的可用视口高度（至少一屏可见感），用 flex 居中主句；
+     考虑 100dvh/回退，留出页头高度与安全边距，窄屏不溢出。
+  2. .home-sentence：整页唯一正文，最多一行短句时可优雅居中；中文/英文/标点混排都美观。
+     字号用 clamp 做响应式展示级标题（不要大到小屏溢出），--font-serif 可选，暖白或暖金文字，
+     行高与字距克制，text-wrap: balance（支持时）避免孤字。
+     背景复杂，必须通过半透明暮色玻璃底、柔和暗晕或足够文字阴影保证任意壁纸亮暗处对比达标。
+  3. 主句为空（当前状态）时不得出现空胶囊、空边框或占位点；可用 :empty 隐藏容器视觉装饰。
+  4. 不出现主页标题、副标题、按钮、页脚、滚动提示等附加视觉元素；导航样式不在此处复制。
+  5. 尊重 prefers-reduced-motion；hover 不要求伪交互。
+
+验收：桌面与 360px 宽手机居中、可读、无横向滚动；空句时只见壁纸和导航；填入一句话后仅该句成为视觉焦点。
+*/
+
+.home-view {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  min-height: 60dvh;
+}
+
+.home-sentence {
+  box-sizing: border-box;
+  max-width: 40rem;
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, 3vw + 0.6rem, 2.5rem);
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* 主句为空时不显示空胶囊、空边框或占位装饰 */
+.home-sentence:empty {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .home-sentence {
+    padding: var(--space-4) var(--space-5);
+  }
+}

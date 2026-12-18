@@ -1,0 +1,251 @@
+/* Taranto · 场景即仪表 —— 全手绘港口：下三成石板路，上方天 / 云 / 城 / 海
+   六项硬件占用映射为港口里的东西的数量与状态，风驱动海面与吊臂。 */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #070c10;
+  cursor: none;
+}
+
+#stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+  transform-origin: center center;
+  overflow: hidden;
+  background: #08111a;
+}
+
+#scene, #pave, #fore {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  display: block;
+}
+
+/* ---------- 状态旗 ---------- */
+#flags { position: absolute; right: 46px; top: 40px; display: flex; gap: 18px; }
+.flag {
+  width: 26px; height: 34px; border-radius: 2px 2px 2px 0;
+  opacity: 0; transform: translateY(-6px);
+  transition: opacity .5s ease, transform .5s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+#stage[data-cold="1"] .flag-cold { opacity: .92; transform: none; background: linear-gradient(160deg, #d9a441, #a9762a); }
+#stage[data-offline="1"] .flag-offline { opacity: .92; transform: none; background: linear-gradient(160deg, #7d8a92, #4a555c); }
+
+#legend {
+  position: absolute; left: 46px; bottom: 34px;
+  font: 500 15px/1.5 "Consolas", monospace; letter-spacing: .06em;
+  color: rgba(214, 228, 234, .72);
+  opacity: 0; transition: opacity .4s ease;
+}
+#stage[data-legend="1"] #legend { opacity: 1; }
+
+/* ---------- 云：三层缓慢横移（往复，不做无缝平铺，避免接缝） ----------
+   速度按层拉开：高空薄云最快（约 4.5px/s），中层 3.3，贴地平线的暖云 2.7。
+   往复的折返点落在 70–110 秒一次的尺度上，看着就是一直在飘，不会察觉"弹回"。 */
+.cloud-a { animation: cloudSwayA 52s ease-in-out infinite alternate; }
+.cloud-b { animation: cloudSwayB 74s ease-in-out infinite alternate; }
+.cloud-c { animation: cloudSwayC 96s ease-in-out infinite alternate; }
+@keyframes cloudSwayA { from { transform: translateX(0); } to { transform: translateX(-318px); } }
+@keyframes cloudSwayB { from { transform: translateX(0); } to { transform: translateX(296px); } }
+@keyframes cloudSwayC { from { transform: translateX(0); } to { transform: translate(-292px, 3px); } }
+
+/* ---------- 海：三排浪往复 + 波光整片呼吸 ---------- */
+.wave-1 { animation: waveSwayA var(--wd, 15s) ease-in-out infinite alternate; }
+.wave-2 { animation: waveSwayB var(--wd2, 11s) ease-in-out infinite alternate; }
+.wave-3 { animation: waveSwayC var(--wd3, 8s) ease-in-out infinite alternate; }
+@keyframes waveSwayA { from { transform: translateX(0); } to { transform: translateX(-62px); } }
+@keyframes waveSwayB { from { transform: translateX(0); } to { transform: translateX(58px); } }
+@keyframes waveSwayC { from { transform: translateX(0); } to { transform: translateX(-74px); } }
+
+/* 波光：一边呼吸一边横向游走，两组反向、速度不同，读作水面在闪 */
+.glint-band { animation: glintPulse 5.4s ease-in-out infinite, glintDriftA 19s ease-in-out infinite alternate; }
+.glint-band-2 { animation: glintPulse 7.8s ease-in-out infinite, glintDriftB 25s ease-in-out infinite alternate; animation-delay: -2.6s, -6s; }
+@keyframes glintPulse {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: 1; }
+}
+@keyframes glintDriftA { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
+@keyframes glintDriftB { from { transform: translateX(9px); }  to { transform: translateX(-13px); } }
+
+/* 水面明暗带：三团软椭圆各自慢慢漂，速度互不相关 */
+.sheen-1 { animation: sheenA 34s ease-in-out infinite alternate; }
+.sheen-2 { animation: sheenB 26s ease-in-out infinite alternate; }
+.sheen-3 { animation: sheenC 42s ease-in-out infinite alternate; }
+@keyframes sheenA { from { transform: translate(-28px, 0); }    to { transform: translate(34px, 3px); } }
+@keyframes sheenB { from { transform: translate(22px, 0); }     to { transform: translate(-30px, -2px); } }
+@keyframes sheenC { from { transform: translate(-18px, 2px); }  to { transform: translate(26px, -2px); } }
+
+/* 涌浪线：极慢的横向漂移，幅度比浪大、比明暗带宽，读作整片水体在动 */
+.swell-a { animation: swellA 47s ease-in-out infinite alternate; }
+.swell-b { animation: swellB 61s ease-in-out infinite alternate; }
+.swell-c { animation: swellC 38s ease-in-out infinite alternate; }
+@keyframes swellA { from { transform: translate(-14px, 1px); } to { transform: translate(16px, -1px); } }
+@keyframes swellB { from { transform: translate(12px, -1px); } to { transform: translate(-18px, 1px); } }
+@keyframes swellC { from { transform: translate(-9px, 0); }    to { transform: translate(11px, 0); } }
+
+/* 风越大，浪越急 */
+#stage[data-wind="0"] .wave-1 { --wd: 26s; opacity: .55; }
+#stage[data-wind="0"] .wave-2 { --wd2: 20s; opacity: .5; }
+#stage[data-wind="0"] .wave-3 { --wd3: 15s; opacity: .45; }
+#stage[data-wind="1"] .wave-1 { --wd: 15s; opacity: .8; }
+#stage[data-wind="1"] .wave-2 { --wd2: 11s; opacity: .72; }
+#stage[data-wind="1"] .wave-3 { --wd3: 8s; opacity: .66; }
+#stage[data-wind="2"] .wave-1 { --wd: 11s; opacity: 1; }
+#stage[data-wind="2"] .wave-2 { --wd2: 8s; opacity: .95; }
+#stage[data-wind="2"] .wave-3 { --wd3: 6s; opacity: .9; }
+#stage[data-wind="3"] .wave-1 { --wd: 8s; opacity: 1; }
+#stage[data-wind="3"] .wave-2 { --wd2: 6s; opacity: 1; }
+#stage[data-wind="3"] .wave-3 { --wd3: 4.5s;  opacity: 1; }
+
+/* ---------- 天空：军机编队 ---------- */
+.plane { animation: flyX var(--dur, 34s) linear infinite; animation-delay: var(--delay, 0s); }
+.plane .bob { animation: bobY var(--bobd, 6.4s) ease-in-out infinite; animation-delay: var(--bobdelay, 0s); }
+@keyframes flyX {
+  from { transform: translateX(-320px); }
+  to   { transform: translateX(2240px); }
+}
+@keyframes bobY {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-11px); }
+}
+
+/* ---------- 水面：主力舰漂移 / 尾迹 / 浮标 ---------- */
+.capital { animation: drift var(--driftd, 46s) ease-in-out infinite alternate; }
+@keyframes drift {
+  from { transform: translateX(-52px); }
+  to   { transform: translateX(52px); }
+}
+.wake { animation: wakePulse 3.6s ease-in-out infinite; }
+@keyframes wakePulse {
+  0%, 100% { opacity: .38; }
+  50%      { opacity: .62; }
+}
+.buoy { transform-box: fill-box; transform-origin: 50% 89.7%; animation: rock var(--rockd, 6s) ease-in-out infinite alternate; }
+@keyframes rock {
+  from { transform: rotate(calc(-1 * var(--amp, 3deg))); }
+  to   { transform: rotate(var(--amp, 3deg)); }
+}
+
+/* ---------- 运输船队：整队进出港（单程航行，两头都在看不见的位置换向） ----------
+   动画只碰 transform。位置全靠 --x0/--x1 两个变量喂，两者都取"整列完全出画"的点：
+   从画左外进港 → 一路开到画右外；下一趟反过来。**中途不做透明度渐变了**——
+   过去单船是"到岸淡出"，但一条纵队 1000px 宽，整组一起淡会把还在明水面的船一起抹掉。
+   现在两头都在画外，直接换向，看不见接缝。 */
+.ship-run { animation: sailIn var(--dur, 100s) linear infinite; animation-delay: var(--delay, 0s); will-change: transform; }
+.ship-run.back { animation-name: sailOut; }
+.ship-heave { animation: heave var(--heaved, 7s) ease-in-out infinite; animation-delay: var(--heaveDelay, 0s); }
+
+@keyframes sailIn {           /* 进港：画左外 → 画右外 */
+  0%   { transform: translateX(var(--x0)); }
+  100% { transform: translateX(var(--x1)); }
+}
+@keyframes sailOut {          /* 出港：画右外 → 画左外 */
+  0%   { transform: translateX(var(--x1)); }
+  100% { transform: translateX(var(--x0)); }
+}
+@keyframes heave {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2.4px); }
+}
+
+/* ---------- 灯塔光束 ---------- */
+.beam { transform-box: fill-box; transform-origin: 0% 53.2%; animation: spin 44s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 吊车 ---------- */
+.crane .jib { transform-box: fill-box; transform-origin: 0% 25.4%; animation: swing var(--swayd, 7.5s) ease-in-out infinite alternate; }
+@keyframes swing {
+  from { transform: rotate(calc(-1 * var(--amp, 9deg))); }
+  to   { transform: rotate(calc(.6 * var(--amp, 9deg))); }
+}
+.crane .spark { animation: spark 1.15s steps(2, end) infinite; }
+@keyframes spark {
+  0%   { opacity: 0; }
+  60%  { opacity: .95; }
+  100% { opacity: 0; }
+}
+
+/* ---------- 白浪三档 ---------- */
+#wc1, #wc2, #wc3 { transition: opacity 1.4s ease; }
+#wc1 { opacity: .18; } #wc2 { opacity: 0; } #wc3 { opacity: 0; }
+#stage[data-wind="1"] #wc1 { opacity: .3; }  #stage[data-wind="1"] #wc2 { opacity: .16; }
+#stage[data-wind="2"] #wc1 { opacity: .52; } #stage[data-wind="2"] #wc2 { opacity: .36; } #stage[data-wind="2"] #wc3 { opacity: .2; }
+#stage[data-wind="3"] #wc1 { opacity: .74; } #stage[data-wind="3"] #wc2 { opacity: .56; } #stage[data-wind="3"] #wc3 { opacity: .42; }
+
+/* 白浪跟着浪走：三层错开相位左右荡，不跟浪排同频，读作碎浪在翻 */
+#wc1 { animation: wcSway 26s ease-in-out infinite alternate; }
+#wc2 { animation: wcSway 21s ease-in-out infinite alternate; animation-delay: -6s; }
+#wc3 { animation: wcSway 16s ease-in-out infinite alternate; animation-delay: -11s; }
+@keyframes wcSway { from { transform: translateX(-18px); } to { transform: translateX(20px); } }
+
+#stage[data-wind="0"] .buoy { --amp: 1.5deg; --rockd: 7.5s; }
+#stage[data-wind="1"] .buoy { --amp: 3deg;   --rockd: 6s; }
+#stage[data-wind="2"] .buoy { --amp: 5.5deg; --rockd: 4.6s; }
+#stage[data-wind="3"] .buoy { --amp: 8deg;   --rockd: 3.4s; }
+
+#stage[data-wind="0"] .crane .jib { --amp: 0deg; --swayd: 9s; }
+#stage[data-wind="1"] .crane .jib { --amp: 3deg; --swayd: 8s; }
+#stage[data-wind="2"] .crane .jib { --amp: 6deg; --swayd: 6.4s; }
+#stage[data-wind="3"] .crane .jib { --amp: 9deg; --swayd: 4.8s; }
+
+/* ---------- 调试：元素高亮 ---------- */
+#stage[data-dbg="1"] #scene path,
+#stage[data-dbg="1"] #scene rect,
+#stage[data-dbg="1"] #scene line,
+#stage[data-dbg="1"] #scene ellipse { fill: #ff2d55 !important; stroke: #00ffcc !important; opacity: 1 !important; }
+#stage[data-dbg="1"] g.beam { display: none !important; }
+#stage[data-dbg="1"] .capital, #stage[data-dbg="1"] .jib, #stage[data-dbg="1"] .plane { animation: none !important; }
+
+/* ---------- 信号旗 ---------- */
+.flag-cloth { transform-box: fill-box; transform-origin: 0% 50%; animation: flutter 2.6s ease-in-out infinite; }
+@keyframes flutter {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  50%      { transform: scaleX(.74) skewY(-3deg); }
+}
+
+/* ---------- 事件驱动：USB 汽艇（一次性驶入 / 驶离） ---------- */
+/* 这里只动 transform，透明度交给 scene.js 的补间 —— 两边都写 opacity 会互相覆盖 */
+.usb-boat { animation: boatIn 9s cubic-bezier(.22,.62,.28,1) both; }
+.usb-boat.boat-out { animation: boatOut 6s cubic-bezier(.5,0,.8,.5) both; }
+@keyframes boatIn {
+  from { transform: translateX(-300px); }
+  62%  { transform: translateX(-34px); }
+  to   { transform: translateX(0); }
+}
+@keyframes boatOut {
+  from { transform: translateX(0); }
+  to   { transform: translateX(150px); }   /* 滑到立绘背后，再由 JS 淡出 */
+}
+
+/* ---------- 事件驱动：值更人（键鼠空闲时在码头来回走） ---------- */
+.watch-walk { animation: watchWalk 22s ease-in-out infinite alternate; }
+.watch-bob  { animation: watchBob 2.6s ease-in-out infinite alternate; }
+@keyframes watchWalk {
+  from { transform: translateX(0); }
+  to   { transform: translateX(300px); }
+}
+/* 走起来的上下颠动，比"平移"更像迈步 */
+@keyframes watchBob {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-2.2px); }
+  100% { transform: translateY(0); }
+}
+
+/* 靠好的船随浪轻轻起伏 */
+.boat-bob { animation: boatBob 3.8s ease-in-out infinite alternate; }
+@keyframes boatBob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-1.8px); }
+}
+
+/* 迈步：两条腿绕髋部小角度交叉摆（42px 的小人，角度给大了会散架） */
+.leg-a, .leg-b { transform-box: fill-box; transform-origin: 50% 0%; }
+.leg-a { animation: legA .92s ease-in-out infinite alternate; }
+.leg-b { animation: legB .92s ease-in-out infinite alternate; }
+@keyframes legA { from { transform: rotate(-11deg); } to { transform: rotate(9deg); } }
+@keyframes legB { from { transform: rotate(9deg); }  to { transform: rotate(-11deg); } }
+
+/* 夜班：显示图例时把它一起压暗（只在 data-legend="1" 时生效，别把隐藏的图例顶出来） */
+#stage[data-legend="1"][data-away="1"] #legend { opacity: .4; transition: opacity 2.4s ease; }

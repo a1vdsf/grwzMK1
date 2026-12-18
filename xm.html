@@ -1,0 +1,70 @@
+<!--
+文件：xm.html
+状态：已实现。
+
+角色：
+  项目列表入口，也是三份相同外壳之一；完整的独立 HTML 文档。
+
+文档头：
+  DOCTYPE；html lang="zh-CN" data-wallpaper-state="loading"；UTF-8；移动端 viewport。
+  title：项目 · jgdx。
+  CSS 顺序：reset.css → theme.css → layout.css → navbar.css → wallpaper-layer.css → xm.css。
+  末尾仅引入 js/main.js（type="module"）。
+
+body data-page="xm"：
+  1. body 第一个节点仍是 iframe id="wallpaper-frame" class="wallpaper-frame"
+     src="taranto/index.html" aria-hidden="true" tabindex="-1"。
+  2. div id="site-shell" class="site-shell" 内放页头与主体。
+  3. 页头导航标记与 zy.html 完全一致（站名 + 主页 / 项目 / 开发者日志三链接，带相同的 data 属性）。
+  4. main id="view-root" class="view-root" data-view="xm" 内：
+     section.projects-view aria-labelledby="projects-title"，包含
+       h1 id="projects-title" class="page-title"，文字「项目」；
+       p id="projects-status" class="projects-status" role="status" aria-live="polite"，初始为空；
+       ul id="projects-list" class="repo-list"，初始为空。
+     不写任何静态假仓库、骨架卡片或硬编码列表。
+
+运行时数据（详见 js/repos 与 poller.js 注释）：
+  外壳启动即预取一次 GitHub 公开仓库；只有当前视图是 xm 时由 mountProjectsView 渲染。
+  初始加载、重试、空列表与错误状态都由模块写入上面的 status 与 list，不在 HTML 写死。
+  站内切到本页不重载壁纸；直接打开本页会正常冷启动。
+
+验收：
+  首次加载显示加载态后出现 jgdx 的公开仓库卡片；按更新时间倒序；字段和兜底文案符合口径。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN" data-wallpaper-state="loading">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目 · jgdx</title>
+  <link rel="stylesheet" href="reset.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="navbar.css">
+  <link rel="stylesheet" href="wallpaper-layer.css">
+  <link rel="stylesheet" href="xm.css">
+</head>
+<body data-page="xm">
+  <iframe id="wallpaper-frame" class="wallpaper-frame" src="taranto/index.html" aria-hidden="true" tabindex="-1"></iframe>
+  <div id="site-shell" class="site-shell">
+    <header class="site-header">
+      <nav class="site-nav" aria-label="主导航">
+        <a class="site-brand" href="zy.html" data-route-link>jgdx</a>
+        <ul class="nav-links">
+          <li><a class="nav-link" href="zy.html" data-nav="zy" data-route-link>主页</a></li>
+          <li><a class="nav-link" href="xm.html" data-nav="xm" data-route-link>项目</a></li>
+          <li><a class="nav-link" href="kfzrz.html" data-nav="kfzrz" data-route-link>开发者日志</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="view-root" class="view-root" data-view="xm">
+      <section class="projects-view" aria-labelledby="projects-title">
+        <h1 id="projects-title" class="page-title">项目</h1>
+        <p id="projects-status" class="projects-status" role="status" aria-live="polite"></p>
+        <ul id="projects-list" class="repo-list"></ul>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

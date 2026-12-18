@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态壁纸渲染管线 · 通用架构</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f8f3'/%3E%3Crect x='3' y='5' width='8' height='6' fill='%23e7eef1' stroke='%231f211d'/%3E%3Crect x='12.5' y='5' width='8' height='6' fill='%23e7efe7' stroke='%231f211d'/%3E%3Crect x='22' y='5' width='7' height='6' fill='%23eae8f1' stroke='%231f211d'/%3E%3Crect x='3' y='14' width='26' height='5' fill='%23eeede8' stroke='%231f211d'/%3E%3Crect x='3' y='22' width='19' height='5' fill='%23f0eaea' stroke='%231f211d'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#1f211d; --ink2:#474a42; --ink3:#73766c; --line:#23251f;
+    --paper:#f7f8f3; --grid:#e8eae2;
+    --warm:#f7f2d6; --warmline:#d8cf96; --red:#9c3a2b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(to right,var(--grid) 1px,transparent 1px),
+      linear-gradient(to bottom,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px;
+  }
+  .wrap{max-width:1560px;margin:0 auto;padding:16px 18px 36px}
+  .board{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+         border:1px solid #dcdfd5;background:var(--paper)}
+  svg{display:block;width:100%;min-width:1060px;height:auto}
+  .h1{font-size:22px;font-weight:700;letter-spacing:.2px}
+  .h2{font-size:11.5px;fill:var(--ink2)}
+  .meta{font-size:10.5px;fill:var(--ink3)}
+  .zl{font-size:12.5px;font-weight:700}
+  .zs{font-size:10.5px;fill:var(--ink3)}
+  .t{font-size:12.5px;font-weight:700}
+  .f{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:9.5px;fill:var(--ink3)}
+  .d{font-size:10px;fill:var(--ink2)}
+  .chip{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:9.5px;fill:var(--ink2)}
+  .n{font-size:10.5px;fill:var(--ink2)}
+  .nb{font-size:11px;font-weight:700}
+  .lg{font-size:10px;fill:var(--ink2)}
+  .box{fill:#fff;stroke:var(--line);stroke-width:1}
+  .zone{stroke:none}
+  .sub{fill:none;stroke:#9a9d93;stroke-width:1;stroke-dasharray:4 3}
+  .chipbox{fill:#fff;stroke:#b6b9ae;stroke-width:1}
+  .arw{stroke:var(--line);stroke-width:1.5;fill:none}
+  .arw-red{stroke:var(--red);stroke-width:1.5;fill:none}
+  .note{fill:var(--warm);stroke:var(--warmline);stroke-width:1}
+  .legbox{fill:#fff;stroke:#e0e3da;stroke-width:1}
+  .redt{fill:var(--red);font-size:10.5px;font-weight:700}
+  .ln{fill:#fff;stroke:#8f9287;stroke-width:1}
+  .lz{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:8.5px;fill:var(--ink3)}
+  .lm{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:9.5px;fill:var(--ink)}
+  @media (max-width:760px){ svg{min-width:940px} .wrap{padding:10px 8px 24px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="board">
+<svg viewBox="0 0 1500 1200" role="img" aria-label="动态壁纸渲染管线通用架构：静态、动态、信号、组合、事件五个工作区，组合区每个组合器上方各挂一张图层表读取入口，下方展开图层表明细，另有启动门禁">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#23251f"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#9c3a2b"/>
+    </marker>
+  </defs>
+
+  <!-- ===== 抬头 ===== -->
+  <text class="h1" x="30" y="40">动态壁纸渲染管线 · 通用架构</text>
+  <text class="h2" x="30" y="64">实线框 = 一个独立文件　｜　色块 = 一个隔离工作区　｜　箭头 = 唯一允许的调用路径　｜　朱红 = 串行 / 等待 / 唯一时基　｜　尖括号 = 换成你这张壁纸的名字</text>
+  <text class="meta" x="1470" y="40" text-anchor="end">v3 通用版 · 2026-12-14</text>
+  <text class="meta" x="1470" y="62" text-anchor="end">去掉具体画面，就是下一张壁纸的骨架</text>
+
+  <!-- ================= ① 静态工作区 ================= -->
+  <rect class="zone" x="30" y="84" width="452" height="300" fill="#e7eef1"/>
+  <text class="zl" x="42" y="108">① 静态工作区 · zones/static/</text>
+  <text class="zs" x="470" y="108" text-anchor="end">只画一次，之后不动</text>
+
+  <rect class="box" x="42" y="122" width="268" height="56"/>
+  <text class="t" x="54" y="144">远景层</text>
+  <text class="f" x="54" y="160">static/bg-far.js</text>
+  <text class="d" x="54" y="174">天空 / 远景剪影 / 地平线光</text>
+
+  <rect class="box" x="42" y="184" width="268" height="56"/>
+  <text class="t" x="54" y="206">中景层</text>
+  <text class="f" x="54" y="222">static/bg-mid.js</text>
+  <text class="d" x="54" y="236">主体轮廓 / 建筑群 / 岸边结构</text>
+
+  <rect class="box" x="42" y="246" width="268" height="56"/>
+  <text class="t" x="54" y="268">近景层</text>
+  <text class="f" x="54" y="284">static/bg-top.js</text>
+  <text class="d" x="54" y="298">地面 / 前景道具 / 锚点件</text>
+
+  <rect class="box" x="322" y="122" width="148" height="180"/>
+  <text class="t" x="334" y="146">静态</text>
+  <text class="t" x="334" y="164">排队器</text>
+  <text class="f" x="334" y="186">static/queue.js</text>
+  <text class="d" x="334" y="210">低 → 高</text>
+  <text class="d" x="334" y="226">逐个 append</text>
+  <text class="d" x="334" y="242">绝不并行</text>
+
+  <path class="arw" d="M310,150 L322,150" marker-end="url(#ar)"/>
+  <path class="arw" d="M310,212 L322,212" marker-end="url(#ar)"/>
+  <path class="arw" d="M310,274 L322,274" marker-end="url(#ar)"/>
+
+  <rect class="sub" x="42" y="316" width="428" height="56"/>
+  <text class="d" x="54" y="336">这一区不许放任何随时间变化的东西。</text>
+  <text class="d" x="54" y="356" style="fill:#73766c">常驻件（不参与档位、开屏就在）也归这里，只按一个落点常量摆一次。</text>
+
+  <!-- ================= ② 动态工作区 ================= -->
+  <rect class="zone" x="494" y="84" width="486" height="300" fill="#e7efe7"/>
+  <text class="zl" x="506" y="108">② 动态工作区 · zones/dynamic/</text>
+  <text class="zs" x="968" y="108" text-anchor="end">成型一次，之后只跑相位</text>
+
+  <rect class="sub" x="506" y="122" width="212" height="254"/>
+  <text class="t" x="518" y="146">常驻动画原图</text>
+  <text class="d" x="518" y="162">一件一文件 · 共 5 件</text>
+  <rect class="chipbox" x="516" y="170" width="192" height="32"/>
+  <text class="chip" x="528" y="190">cloud.js</text>
+  <rect class="chipbox" x="516" y="208" width="192" height="32"/>
+  <text class="chip" x="528" y="228">sea.js</text>
+  <rect class="chipbox" x="516" y="246" width="192" height="32"/>
+  <text class="chip" x="528" y="266">shimmer.js</text>
+  <rect class="chipbox" x="516" y="284" width="192" height="32"/>
+  <text class="chip" x="528" y="304">whitecap.js</text>
+  <rect class="chipbox" x="516" y="322" width="192" height="32"/>
+  <text class="chip" x="528" y="342">buoy.js</text>
+  <text class="d" x="518" y="370" style="fill:#73766c">改相位只改 delay，不重画</text>
+
+  <rect class="box" x="734" y="122" width="234" height="74"/>
+  <text class="t" x="746" y="145">元素逻辑</text>
+  <text class="f" x="746" y="161">dynamic/&lt;el&gt;/logic.js</text>
+  <text class="d" x="746" y="180">只写怎么动：飘移 · 往复 · 错相</text>
+
+  <rect class="box" x="734" y="206" width="234" height="74"/>
+  <text class="t" x="746" y="229">元素配置</text>
+  <text class="f" x="746" y="245">dynamic/&lt;el&gt;/config.js</text>
+  <text class="d" x="746" y="264">速度 · 周期 · 振幅，数值只在这</text>
+
+  <rect class="box" x="734" y="290" width="234" height="74"/>
+  <text class="t" x="746" y="313">动态排队器</text>
+  <text class="f" x="746" y="329">dynamic/queue.js</text>
+  <text class="d" x="746" y="348">拿统一时基，逐个挂到动态层</text>
+
+  <path class="arw" d="M718,146 L734,146" marker-end="url(#ar)"/>
+  <path class="arw" d="M851,196 L851,206" marker-end="url(#ar)"/>
+  <path class="arw" d="M851,280 L851,290" marker-end="url(#ar)"/>
+
+  <!-- ================= ③ 信号工作区 ================= -->
+  <rect class="zone" x="992" y="84" width="478" height="300" fill="#eae8f1"/>
+  <text class="zl" x="1004" y="108">③ 信号工作区 · zones/hardware/</text>
+  <text class="zs" x="1458" y="108" text-anchor="end">一套模板复制 N 份</text>
+
+  <rect class="sub" x="1004" y="122" width="454" height="74"/>
+  <text class="d" x="1014" y="134" style="fill:#73766c">zones/hardware/&lt;signal-a&gt;/</text>
+  <rect class="box" x="1012" y="140" width="172" height="48"/>
+  <text class="t" x="1022" y="159">判档逻辑</text>
+  <text class="f" x="1022" y="176">&lt;signal-a&gt;/logic.js</text>
+  <rect class="box" x="1196" y="140" width="252" height="48"/>
+  <text class="t" x="1206" y="156">素材：一件一文件</text>
+  <text class="f" x="1206" y="178">&lt;signal-a&gt;/art/*.js</text>
+  <path class="arw" d="M1184,164 L1196,164" marker-end="url(#ar)"/>
+
+  <rect class="sub" x="1004" y="204" width="454" height="74"/>
+  <text class="d" x="1014" y="216" style="fill:#73766c">zones/hardware/&lt;signal-b&gt;/</text>
+  <rect class="box" x="1012" y="222" width="172" height="48"/>
+  <text class="t" x="1022" y="241">判档逻辑</text>
+  <text class="f" x="1022" y="258">&lt;signal-b&gt;/logic.js</text>
+  <rect class="box" x="1196" y="222" width="252" height="48"/>
+  <text class="t" x="1206" y="238">素材：一件一文件</text>
+  <text class="f" x="1206" y="260">&lt;signal-b&gt;/art/*.js</text>
+  <path class="arw" d="M1184,246 L1196,246" marker-end="url(#ar)"/>
+
+  <rect class="sub" x="1004" y="286" width="454" height="86"/>
+  <text class="d" x="1014" y="308">子区 = 一个信号源：占用率 / 金额 / 天气 / 库存 / 队列长度</text>
+  <text class="d" x="1014" y="326" style="fill:#73766c">加一个信号 = 复制一个子区，别的子区一个字都不用改</text>
+  <text class="d" x="1014" y="348" style="fill:#73766c">判档只吐 0–3 的整数；素材只按档位出图，不自己判档</text>
+  <text class="d" x="1014" y="366" style="fill:#73766c">队形 / 编队不进素材区，由逻辑文件按档位决定</text>
+
+  <!-- ================= ④ 组合区（主脉） ================= -->
+  <rect class="zone" x="30" y="420" width="1440" height="284" fill="#eeede8"/>
+  <text class="zl" x="42" y="442">④ 组合区 · zones/compose/　　主脉严格左 → 右；只有真正落笔的组合器才有表可读，读表在前，落笔在后</text>
+  <text class="zs" x="1458" y="442" text-anchor="end">表挂在组合器脚下</text>
+
+  <text class="zs" x="871" y="473" text-anchor="middle">3 · 4 · 5 不落笔 —— 脚下没有表</text>
+
+  <path class="arw-red" d="M151,584 L151,610" marker-end="url(#arr)"/>
+  <path class="arw-red" d="M391,584 L391,610" marker-end="url(#arr)"/>
+  <path class="arw-red" d="M1351,584 L1351,610" marker-end="url(#arr)"/>
+
+  <rect class="box" x="44" y="610" width="214" height="26"/>
+  <text class="chip" x="56" y="627">lib/layers.js</text>
+  <text class="d" x="246" y="627" text-anchor="end" style="fill:#73766c">图层表</text>
+
+  <rect class="box" x="284" y="610" width="214" height="26"/>
+  <text class="chip" x="296" y="627">lib/layers.js</text>
+  <text class="d" x="486" y="627" text-anchor="end" style="fill:#73766c">图层表</text>
+
+  <rect class="box" x="1244" y="610" width="214" height="26"/>
+  <text class="chip" x="1256" y="627">lib/layers.js</text>
+  <text class="d" x="1446" y="627" text-anchor="end" style="fill:#73766c">图层表</text>
+
+  <rect class="box" x="44" y="506" width="214" height="78"/>
+  <text class="t" x="56" y="528">1 静态组合器</text>
+  <text class="f" x="56" y="544">compose/static.js</text>
+  <text class="d" x="56" y="562">渲染完全部静态元素</text>
+  <text class="d" x="56" y="576">交出 bgRoot</text>
+
+  <rect class="box" x="284" y="506" width="214" height="78"/>
+  <text class="t" x="296" y="528">2 动态组合器</text>
+  <text class="f" x="296" y="544">compose/dynamic.js</text>
+  <text class="d" x="296" y="562">叠在静态产物之上</text>
+  <text class="d" x="296" y="576">交出 bg + dyn</text>
+
+  <rect class="box" x="524" y="506" width="214" height="78"/>
+  <text class="t" x="536" y="528">3 周期计时器</text>
+  <text class="f" x="536" y="544">compose/ticker.js</text>
+  <text class="d" x="536" y="562">唯一时基，周期固定</text>
+  <text class="d" x="536" y="576">档位没变就不放行重排</text>
+
+  <rect class="box" x="764" y="506" width="214" height="78"/>
+  <text class="t" x="776" y="528">4 轮询器</text>
+  <text class="f" x="776" y="544">compose/poller.js</text>
+  <text class="d" x="776" y="562">只取原始数值</text>
+  <text class="d" x="776" y="576">不判档、不碰画面</text>
+
+  <rect class="box" x="1004" y="506" width="214" height="78"/>
+  <text class="t" x="1016" y="528">5 分发器</text>
+  <text class="f" x="1016" y="544">compose/dispatch.js</text>
+  <text class="d" x="1016" y="562">串行下发，每区依次</text>
+  <text class="d" x="1016" y="576">一区渲染完再下一个</text>
+
+  <rect class="box" x="1244" y="506" width="214" height="78"/>
+  <text class="t" x="1256" y="528">6 元素组合器</text>
+  <text class="f" x="1256" y="544">compose/merge.js</text>
+  <text class="d" x="1256" y="562">等全部逻辑渲染完</text>
+  <text class="d" x="1256" y="576">再合成前景</text>
+
+  <path class="arw" d="M258,545 L284,545" marker-end="url(#ar)"/>
+  <path class="arw" d="M498,545 L524,545" marker-end="url(#ar)"/>
+  <path class="arw" d="M738,545 L764,545" marker-end="url(#ar)"/>
+  <path class="arw" d="M978,545 L1004,545" marker-end="url(#ar)"/>
+  <path class="arw" d="M1218,545 L1244,545" marker-end="url(#ar)"/>
+
+  <!-- 静态 / 动态 → 组合器 -->
+  <path class="arw" d="M396,384 L396,392 L151,392 L151,506" marker-end="url(#ar)"/>
+  <text class="redt" x="404" y="388">① 静态先画完</text>
+  <path class="arw" d="M851,384 L851,406 L391,406 L391,506" marker-end="url(#ar)"/>
+  <text class="redt" x="859" y="402">② 再叠动态</text>
+
+  <!-- 数据口 -->
+  <rect class="box" x="764" y="610" width="214" height="78"/>
+  <text class="t" x="776" y="632">数据口（外部）</text>
+  <text class="f" x="776" y="648">GET /stats</text>
+  <text class="d" x="776" y="668">原始数值，一个周期一跳</text>
+  <text class="d" x="776" y="682">只喂轮询器，不当别名</text>
+  <path class="arw" d="M871,610 L871,584" marker-end="url(#ar)"/>
+
+  <text class="d" x="990" y="652" style="fill:#73766c">脚下那三张是同一个文件 —— 每进一个组合器都重新读一遍，</text>
+  <text class="d" x="990" y="670" style="fill:#73766c">容器该压谁上面，只由它说了算。</text>
+  <text class="d" x="990" y="692" style="fill:#8a6d1f">层序明细与改动须知 → 见下方 ⑥</text>
+
+  <!-- 分发器 → 信号区（串行） -->
+  <path class="arw-red" d="M1111,506 L1111,414" marker-end="url(#arr)"/>
+  <text class="redt" x="1101" y="496" text-anchor="end">串行下发</text>
+
+  <!-- 信号区 → 元素组合器 -->
+  <path class="arw" d="M1268,414 L1268,506" marker-end="url(#ar)"/>
+  <text class="redt" x="1278" y="498">全部渲染完</text>
+
+  <!-- ================= ⑤ 事件工作区 ================= -->
+  <rect class="zone" x="30" y="730" width="1218" height="150" fill="#f0eaea"/>
+  <text class="zl" x="42" y="754">⑤ 事件工作区 · zones/events/　　与 ③ 完全同构，只是源是离散事件而不是占用率</text>
+
+  <rect class="box" x="44" y="768" width="214" height="78"/>
+  <text class="t" x="56" y="790">事件计时器</text>
+  <text class="f" x="56" y="806">events/ticker.js</text>
+  <text class="d" x="56" y="828">独立周期，不并进主时基</text>
+  <text class="d" x="56" y="842">只它唤得起事件轮询</text>
+
+  <rect class="box" x="284" y="768" width="214" height="78"/>
+  <text class="t" x="296" y="790">事件轮询器</text>
+  <text class="f" x="296" y="806">events/poller.js</text>
+  <text class="d" x="296" y="828">读 /events?since=N</text>
+  <text class="d" x="296" y="842">只取游标之后的条目</text>
+
+  <rect class="box" x="524" y="768" width="214" height="78"/>
+  <text class="t" x="536" y="790">事件分发器</text>
+  <text class="f" x="536" y="806">events/dispatch.js</text>
+  <text class="d" x="536" y="828">串行：先 A 后 B</text>
+  <text class="d" x="536" y="842">两条逻辑互不可见</text>
+
+  <rect class="box" x="764" y="768" width="214" height="78"/>
+  <text class="t" x="776" y="790">事件逻辑</text>
+  <text class="f" x="776" y="806">events/logic/*.js</text>
+  <text class="d" x="776" y="828">一条事件 = 一个文件</text>
+  <text class="d" x="776" y="842">同步返回 = 这一段演完</text>
+
+  <rect class="box" x="1004" y="768" width="214" height="78"/>
+  <text class="t" x="1016" y="790">事件组合器</text>
+  <text class="f" x="1016" y="806">events/compose.js</text>
+  <text class="d" x="1016" y="828">等两条逻辑渲染完</text>
+  <text class="d" x="1016" y="842">再挂事件件</text>
+
+  <path class="arw" d="M258,807 L284,807" marker-end="url(#ar)"/>
+  <path class="arw" d="M498,807 L524,807" marker-end="url(#ar)"/>
+  <path class="arw" d="M738,807 L764,807" marker-end="url(#ar)"/>
+  <path class="arw" d="M978,807 L1004,807" marker-end="url(#ar)"/>
+
+  <rect class="box" x="1274" y="768" width="196" height="78"/>
+  <text class="t" x="1286" y="790">舞台</text>
+  <text class="f" x="1286" y="806">#scene</text>
+  <text class="d" x="1286" y="828">1920×1080 的 SVG</text>
+  <text class="d" x="1286" y="842">所有东西只合到这里</text>
+  <path class="arw" d="M1218,807 L1274,807" marker-end="url(#ar)"/>
+  <path class="arw" d="M1351,584 L1351,768" marker-end="url(#ar)"/>
+  <text class="redt" x="1280" y="662">主脉的最终产物</text>
+
+  <!-- ================= ⑥ 图层表 ================= -->
+  <rect class="zone" x="30" y="904" width="700" height="160" fill="#e6ebe3"/>
+  <text class="zl" x="42" y="926">⑥ 图层表 · lib/layers.js　　谁压谁只在这张表里定，组合器脚下读的就是它</text>
+  <text class="zs" x="718" y="926" text-anchor="end">改次序 = 改这一列</text>
+
+  <rect class="ln" x="44" y="934" width="109" height="40"/>
+  <text class="lz" x="50" y="949">z0</text><text class="lm" x="50" y="965">sky-bg</text>
+  <rect class="ln" x="159" y="934" width="109" height="40"/>
+  <text class="lz" x="165" y="949">z1</text><text class="lm" x="165" y="965">clouds</text>
+  <rect class="ln" x="274" y="934" width="109" height="40"/>
+  <text class="lz" x="280" y="949">z2</text><text class="lm" x="280" y="965">city</text>
+  <rect class="ln" x="389" y="934" width="109" height="40"/>
+  <text class="lz" x="395" y="949">z3</text><text class="lm" x="395" y="965">far-dock</text>
+  <rect class="ln" x="504" y="934" width="109" height="40"/>
+  <text class="lz" x="510" y="949">z4</text><text class="lm" x="510" y="965">sea</text>
+  <rect class="ln" x="619" y="934" width="109" height="40"/>
+  <text class="lz" x="625" y="949">z5</text><text class="lm" x="625" y="965">air</text>
+
+  <rect class="ln" x="44" y="980" width="109" height="40"/>
+  <text class="lz" x="50" y="995">z6</text><text class="lm" x="50" y="1011">water</text>
+  <rect class="ln" x="159" y="980" width="109" height="40"/>
+  <text class="lz" x="165" y="995">z7</text><text class="lm" x="165" y="1011">moor</text>
+  <rect class="ln" x="274" y="980" width="109" height="40"/>
+  <text class="lz" x="280" y="995">z8</text><text class="lm" x="280" y="1011">far</text>
+  <rect class="ln" x="389" y="980" width="109" height="40"/>
+  <text class="lz" x="395" y="995">z9</text><text class="lm" x="395" y="1011">pave</text>
+  <rect class="ln" x="504" y="980" width="109" height="40"/>
+  <text class="lz" x="510" y="995">z10</text><text class="lm" x="510" y="1011">dock</text>
+
+  <text class="d" x="630" y="996" style="fill:#73766c">pave / dock 各自是</text>
+  <text class="d" x="630" y="1012" style="fill:#73766c">独立 svg 根</text>
+
+  <text class="d" x="44" y="1036">at(key) 取容器 · sync() 每次调都按表重排 · 缺层即建 · 已对则一个节点不动</text>
+  <text class="d" x="44" y="1054" style="fill:#73766c">组合器都重读一遍，是因为容器该在第几层只由这张表说了算——不是谁先画谁就压上面。</text>
+
+  <!-- ================= ⑦ 启动门禁 ================= -->
+  <rect class="zone" x="750" y="904" width="720" height="160" fill="#efe7e3"/>
+  <text class="zl" x="762" y="926">⑦ 启动门禁 · lib/manifest.js + lib/verify.js</text>
+  <text class="zs" x="1458" y="926" text-anchor="end">不过 = 红字停机，一帧不画</text>
+
+  <text class="d" x="762" y="950">① 注册那一刻　ART.def 查到名字不在清单里，当场抛错——错误落在那个文件加载的那一行</text>
+  <text class="d" x="762" y="972">② 开画之前　注册表 ↔ 清单：该有的没注册 / 多出没登记的 / 名字不合规，一条不过就不进渲染</text>
+  <text class="d" x="762" y="994">③ 组合之后　图层表 ↔ 真实 DOM：层缺失 / id 被占 / 野节点 / 表外的层 / 层内次序被打乱</text>
+  <text class="f" x="762" y="1020">LAYERS_DRIFT · LAYER_MISSING · STRAY_NODE · LAYER_UNKNOWN · LAYER_ORDER · ART_MISSING · ART_EXTRA</text>
+  <text class="d" x="762" y="1044" style="fill:#8a6d1f">改美术 / 加层，清单、图层表、index.html 的 script 三处必须同步 —— 少一处就停机。</text>
+
+  <!-- ================= 批注 ================= -->
+  <rect class="note" x="44" y="1086" width="440" height="96"/>
+  <text class="nb" x="58" y="1110" style="fill:#8a6d1f">三条铁律</text>
+  <text class="n" x="58" y="1128">逻辑层禁止异步；同步返回就等于“这一段全部完成”。</text>
+  <text class="n" x="58" y="1146">动态只成型一次，之后只跑相位，绝不重建节点。</text>
+  <text class="n" x="58" y="1164">计时器管两件事：取数周期、档位没变就不放行重排。</text>
+
+  <rect class="legbox" x="504" y="1086" width="440" height="96"/>
+  <text class="nb" x="518" y="1110">隔离口径（按最严执行）</text>
+  <text class="n" x="518" y="1128">区内文件互相不可见；跨区只走箭头，</text>
+  <text class="n" x="518" y="1146">传 DOM 节点 / 原始数值 / 0–3 档位整数，</text>
+  <text class="n" x="518" y="1164">不传函数、不共享可变全局。</text>
+
+  <rect class="legbox" x="964" y="1086" width="506" height="96"/>
+  <text class="nb" x="978" y="1110">套到新壁纸的五步</text>
+  <text class="n" x="978" y="1128">① 复制骨架：lib/ + compose/ + boot.js　② 换掉 ①② 的件</text>
+  <text class="n" x="978" y="1146">③ 按信号源复制 ③ 的子区　④ 改图层表的层名与次序</text>
+  <text class="n" x="978" y="1164">⑤ 改清单，跑一次门禁，红字清零才算起好一张新壁纸</text>
+</svg>
+</div>
+</div>
+</body>
+</html>

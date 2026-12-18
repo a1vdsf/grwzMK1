@@ -1,0 +1,119 @@
+/*
+文件：navbar.css
+状态：已实现。
+单一职责：只管三页共用的页头与导航（.site-header、.site-nav、.site-brand、.nav-links、.nav-link）。
+
+实现要点：
+  1. .site-header 在页头区域横向排布，内容最大宽度与主体协调，左右内边距在窄屏收缩。
+     可做轻微吸顶/粘性以方便长日志返回，但要半透明暮色玻璃底与模糊，不能大面积挡壁纸；
+     若做 sticky 必须设合理 z-index，且移动端不遮内容。
+  2. .site-nav：flex，space-between 对齐左品牌右导航；空间不够时允许优雅换行，不横向溢出。
+  3. .site-brand：jgdx 文字标识，无外部图片 logo；较正文略醒目但不能比主页主句更抢眼；
+     可带轻暖金点缀，继承链接外观并去默认下划线，hover/focus 明确。
+  4. .nav-links：list-style 清除，横向 flex 带间距；每项 .nav-link 是胶囊/下划光条均可，
+     未激活文字 --color-text-muted 与背景对比达标；hover/focus-visible 提亮。
+  5. 激活态同时支持 syncNav 写入的 .is-active / [aria-current="page"]，以及无 JS 时
+     body[data-page="zy|xm|kfzrz"] 下对应 a[data-nav] 的样式；两者视觉必须一致，不用仅靠颜色单一信号。
+  6. 链接点击热区在触屏至少约 40×40px；间距不为塞满而挤在一起；中文标签不换行。
+  7. 动效轻微且尊重 prefers-reduced-motion。
+
+依赖：theme.css 的色板/间距/圆角令牌；DOM 合同见 zy.html 等文件的注释。三页不各自重写导航 CSS。
+*/
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--content-width);
+  min-height: var(--nav-height);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-amber-soft);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-brand:hover {
+  color: var(--color-amber);
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.nav-link:hover {
+  color: var(--color-text);
+  background-color: rgba(243, 210, 138, 0.1);
+}
+
+.nav-link.is-active,
+.nav-link[aria-current="page"],
+body[data-page="zy"] a[data-nav="zy"],
+body[data-page="xm"] a[data-nav="xm"],
+body[data-page="kfzrz"] a[data-nav="kfzrz"] {
+  color: var(--color-text);
+  font-weight: 600;
+  background-color: rgba(224, 164, 73, 0.22);
+  border-color: var(--color-border-strong);
+}
+
+@media (max-width: 720px) {
+  .site-nav {
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .nav-links {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link {
+    transition: none;
+  }
+}

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taranto · 场景即仪表</title>
+<link rel="stylesheet" href="app.css">
+<script>
+/* Lively 有可能在 app.js 加载之前就把属性回调打进来，先兜住，等 app.js 起来再回放 */
+window.__livelyProps = [];
+window.livelyPropertyListener = function (n, v) { window.__livelyProps.push([n, v]); };
+/* WebView2 若走 postMessage 通道也接一手 */
+try {
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', function (e) {
+      var d = e.data;
+      if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
+      if (d && d.name) window.__livelyProps.push([d.name, d.value]);
+    });
+  }
+} catch (err) {}
+</script>
+</head>
+<body>
+<div id="stage" data-wind="1" data-cold="0" data-offline="0">
+
+  <!-- 全手绘港口：天 / 云 / 城 / 海 / 军机 / 水面物件，全部同一套笔法 -->
+  <svg id="scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#070e15"/>
+        <stop offset="24%" stop-color="#122029"/>
+        <stop offset="46%" stop-color="#2a3841"/>
+        <stop offset="62%" stop-color="#4c4a45"/>
+        <stop offset="76%" stop-color="#8a6444"/>
+        <stop offset="89%" stop-color="#c08a56"/>
+        <stop offset="100%" stop-color="#e3ad74"/>
+      </linearGradient>
+      <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%"  stop-color="#ffdcae" stop-opacity=".60"/>
+        <stop offset="42%" stop-color="#f2ac6b" stop-opacity=".24"/>
+        <stop offset="100%" stop-color="#f2ac6b" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#e8b27c" stop-opacity="0"/>
+        <stop offset="55%" stop-color="#e8b27c" stop-opacity=".14"/>
+        <stop offset="100%" stop-color="#e8b27c" stop-opacity=".38"/>
+      </linearGradient>
+      <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#3a4a52"/>
+        <stop offset="14%" stop-color="#324350"/>
+        <stop offset="34%" stop-color="#293b47"/>
+        <stop offset="56%" stop-color="#1f303b"/>
+        <stop offset="78%" stop-color="#152530"/>
+        <stop offset="100%" stop-color="#0b141a"/>
+      </linearGradient>
+      <linearGradient id="sunPath" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#f6c186" stop-opacity=".55"/>
+        <stop offset="55%" stop-color="#e2a468" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#e2a468" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+
+    <!-- 图层容器不在这里写：lib/layers.js 的 STACK 说了算，组合器开头 sync() 建出来 -->
+  </svg>
+
+  <!-- 石板路（下三成，射线透视，程序生成） -->
+  <svg id="pave" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"></svg>
+
+  <!-- 近景：码头吊车 -->
+  <svg id="fore" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"></svg>
+
+  <!-- 状态旗 -->
+  <div id="flags">
+    <div class="flag flag-cold" title="标定中"></div>
+    <div class="flag flag-offline" title="数据口离线"></div>
+  </div>
+
+  <!-- 图例（默认关） -->
+  <div id="legend"><span id="legend-text"></span></div>
+</div>
+
+<!-- 工作区分区：lib 只放公共件（唯一允许跨区引用）；zones/<区>/ 是互相隔离的工作区，区内平铺。
+     加载顺序 = 公共件 → 各区美术 → 各区逻辑 → 组合/事件 → boot.js（顺序即依赖，改一行等于改一次依赖） -->
+<script src="lib/kit.js"></script>
+<script src="lib/layers.js"></script>
+<script src="lib/manifest.js"></script>
+<script src="lib/anim.js"></script>
+<script src="lib/verify.js"></script>
+<script src="lib/sim.js"></script>
+<script src="zones/static/bg-far.js"></script>
+<script src="zones/static/bg-mid.js"></script>
+<script src="zones/static/bg-top.js"></script>
+<script src="zones/static/queue.js"></script>
+<script src="zones/static/moor-capital.js"></script>
+<script src="zones/dynamic/cloud.js"></script>
+<script src="zones/dynamic/sea.js"></script>
+<script src="zones/dynamic/whitecap.js"></script>
+<script src="zones/dynamic/buoy.js"></script>
+<script src="zones/dynamic/config.js"></script>
+<script src="zones/dynamic/queue.js"></script>
+<script src="zones/hardware/cpu/plane-recon.js"></script>
+<script src="zones/hardware/cpu/plane-fighter.js"></script>
+<script src="zones/hardware/cpu/plane-bomber.js"></script>
+<script src="zones/hardware/cpu/plane-patrol.js"></script>
+<script src="zones/hardware/cpu/plane-trail.js"></script>
+<script src="zones/hardware/mem/ship-transport.js"></script>
+<script src="zones/hardware/mem/ship-destroyer.js"></script>
+<script src="zones/hardware/mem/ship-light.js"></script>
+<script src="zones/hardware/mem/ship-heavy.js"></script>
+<script src="zones/hardware/disk/crane-far.js"></script>
+<script src="zones/hardware/disk/dock-crane.js"></script>
+<script src="zones/hardware/gpu/gpu-capital.js"></script>
+<script src="zones/hardware/vram/vram-hull.js"></script>
+<script src="zones/hardware/net/net-lighthouse.js"></script>
+<script src="zones/hardware/net/net-beam.js"></script>
+<script src="zones/hardware/cpu/logic.js"></script>
+<script src="zones/hardware/cpu/showcase.js"></script>
+<script src="zones/hardware/mem/logic.js"></script>
+<script src="zones/hardware/mem/showcase.js"></script>
+<script src="zones/hardware/disk/logic.js"></script>
+<script src="zones/hardware/gpu/logic.js"></script>
+<script src="zones/hardware/vram/logic.js"></script>
+<script src="zones/hardware/net/flag.js"></script>
+<script src="zones/hardware/net/logic.js"></script>
+<script src="zones/hardware/legend.js"></script>
+<script src="zones/compose/static-composer.js"></script>
+<script src="zones/compose/dynamic-composer.js"></script>
+<script src="zones/compose/hw-ticker.js"></script>
+<script src="zones/compose/hw-poller.js"></script>
+<script src="zones/compose/hw-dispatcher.js"></script>
+<script src="zones/compose/hw-composer.js"></script>
+<script src="zones/events/boat.js"></script>
+<script src="zones/events/watchman.js"></script>
+<script src="zones/events/logic-boat.js"></script>
+<script src="zones/events/logic-watchman.js"></script>
+<script src="zones/events/ticker.js"></script>
+<script src="zones/events/poller.js"></script>
+<script src="zones/events/dispatcher.js"></script>
+<script src="zones/events/composer.js"></script>
+<script src="boot.js"></script>
+
+</body>
+</html>

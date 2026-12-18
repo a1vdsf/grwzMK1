@@ -1,0 +1,97 @@
+/*
+文件：wallpaper-layer.css
+状态：已实现。
+单一职责：壁纸 iframe 层、兜底背景、前景门控与淡入；不写前景内部组件样式。
+
+实现要点：
+  1. html、body 的底层背景用 --fallback-bg 黄昏渐变铺满，作为壁纸加载前/失败时的兜底；
+     不要让 body 出现白底闪屏。
+  2. .wallpaper-frame：position: fixed；inset: 0；宽高 100%；border: 0；z-index: 0；
+     pointer-events: none；display: block；不可选中、不可聚焦。不能只固定高度不留缩放。
+     其内容 taranto 自己按 16:9 铺满视口，这里只负责容器铺满。
+  3. .site-shell：position: relative；z-index: 1；初始状态（html[data-wallpaper-state="loading"]）
+     opacity: 0、pointer-events: none，且用 aria/不可交互手段避免加载时键盘误触隐藏控件；
+     visibility 可保持可见以配合过渡，但不能让屏幕阅读器读到未显示内容（若用 visibility:hidden，过渡用关键帧/transition延迟处理）。
+  4. html[data-wallpaper-state="ready"] .site-shell 与 html[data-wallpaper-state="fallback"] .site-shell：
+     opacity: 1、pointer-events: auto；前景淡入只做 opacity（可加极轻微上移），约 var(--fade-duration)，
+     不改布局尺寸，不覆盖 wallpaper-frame 的可见性。
+  5. 状态属性只挂在 html 元素上，由 reveal-foreground.js 维护；CSS 不写 @keyframes 无限隐藏。
+  6. 失败/超时进入 fallback 后壁纸 iframe 仍保留原位，若稍后自行完成仍自然出现在前景后面；
+     前景已显示不重新隐藏、不再次淡入。
+  7. @media (prefers-reduced-motion: reduce)：取消过渡与位移动画，ready/fallback 时立即显示。
+  8. 高对比/强制颜色模式下不得让前景永久透明；窄屏不重排壁纸导致溢出。
+
+验收：断网/壁纸 404 时最多约 10 秒出现带兜底渐变的前景；正常时先见壁纸再淡入前景；加载中不可点隐藏链接。
+*/
+
+html {
+  min-height: 100%;
+  background-color: var(--color-dusk-deep);
+  background-image: var(--fallback-bg);
+  background-attachment: fixed;
+}
+
+body {
+  background: transparent;
+}
+
+.wallpaper-frame {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.site-shell {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-wallpaper-state="ready"] .site-shell,
+html[data-wallpaper-state="fallback"] .site-shell {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: site-shell-fade-in var(--fade-duration) var(--ease-out) both;
+}
+
+@keyframes site-shell-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-wallpaper-state="ready"] .site-shell,
+  html[data-wallpaper-state="fallback"] .site-shell {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .site-shell {
+    opacity: 1;
+    visibility: visible;
+    animation: none;
+  }
+}

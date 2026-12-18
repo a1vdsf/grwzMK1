@@ -1,0 +1,33 @@
+<!--
+文件：index.html
+状态：已实现。
+
+唯一职责：
+  作为 GitHub Pages 根路径的极简入口，立即把浏览器送到 zy.html。
+  自己不是页面外壳，不加载壁纸、不加载 CSS、不加载 js/main.js、不显示导航，
+  也不显示任何文字、按钮或跳转提示。
+
+实现约束：
+  1. 中文文档：html lang="zh-CN"；UTF-8；移动端 viewport；title 为 jgdx。
+  2. head 内用零延迟跳转去相对地址 zy.html：
+     meta refresh 立即跳转；若用脚本只做 location.replace('zy.html')，不能产生历史记录。
+     两种方式可同时保留作兜底，但页面不能先闪现正文或导航。
+  3. 不引用任何 CSS、JS、图片或 taranto/；本文件完全独立。
+  4. 相对地址 zy.html 必须同时适配用户站根路径与项目页子路径。
+  5. 不在本文件复制导航，不把主页内容搬到这里。
+
+验收：
+  打开站点根路径后地址栏立即变为 zy.html，页面视觉上不出现中间页。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jgdx</title>
+  <meta http-equiv="refresh" content="0; url=zy.html">
+  <script>location.replace('zy.html');</script>
+</head>
+<body>
+</body>
+</html>

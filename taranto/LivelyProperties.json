@@ -1,0 +1,15 @@
+{
+  "interval": {
+    "text": "取数间隔（秒）",
+    "type": "slider",
+    "value": 8,
+    "min": 3,
+    "max": 60,
+    "step": 1
+  },
+  "legend": {
+    "text": "显示图例文字",
+    "type": "checkbox",
+    "value": false
+  }
+}

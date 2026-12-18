@@ -1,0 +1,76 @@
+<!--
+文件：zy.html
+状态：已实现。
+
+角色：
+  主页入口，同时是三份相同外壳之一；直接打开、刷新或由 index.html 跳入都能独立显示。
+  最终结构是完整的 HTML 文档，不是片段。
+
+文档头：
+  DOCTYPE；html lang="zh-CN" data-wallpaper-state="loading"。
+  meta charset="UTF-8"；viewport width=device-width, initial-scale=1。
+  title：jgdx。
+  CSS 链接顺序（相对根）：
+    reset.css → theme.css → layout.css → navbar.css → wallpaper-layer.css → zy.css
+  脚本：仅在最后引入 <script type="module" src="js/main.js"></script>，由模块自带延迟语义；
+  不写内联业务脚本，不引入其它库或框架。
+
+body 结构（body data-page="zy"）：
+  1. 壁纸 iframe 必须是 body 第一个节点，先于导航和主体：
+     iframe id="wallpaper-frame" class="wallpaper-frame"
+     src="taranto/index.html" aria-hidden="true" tabindex="-1"，不加 allow 权限，不接收指针。
+  2. 前景外壳 div id="site-shell" class="site-shell"，内部先是公共页头，再是主体。
+  3. 页头 header.site-header 内 nav.site-nav aria-label="主导航"：
+     a.site-brand href="zy.html" data-route-link，文字 jgdx；
+     ul.nav-links，三个 li 内各一个 a.nav-link：
+       href="zy.html"       data-nav="zy"     data-route-link → 主页
+       href="xm.html"       data-nav="xm"     data-route-link → 项目
+       href="kfzrz.html"    data-nav="kfzrz"  data-route-link → 开发者日志
+     这一整段导航标记必须与 xm.html、kfzrz.html 中的逐字相同；不要预先写死激活态属性。
+  4. main id="view-root" class="view-root" data-view="zy"：
+     section.home-view 内只有空段落 p id="home-sentence" class="home-sentence"。
+     用户尚未给出那句话：不得放示例句、占位文字、欢迎语、标题、副标题、按钮、社交链接或页脚。
+     它为空时页面只显示壁纸与导航，不应出现可见的空文案框。
+
+行为（由模块实现，本文件不放逻辑）：
+  js/main.js 负责壁纸门控淡入、初始导航激活态、拦截站内链接与预取仓库列表。
+  从本站其它页切到这里时，路由只换 #view-root 与地址栏，不重载本文件的真实运行实例。
+
+验收：
+  直接打开与从 xm/kfzrz 切回都只看到壁纸、导航、空的主句容器；控制台无错误；无横向滚动条。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN" data-wallpaper-state="loading">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jgdx</title>
+  <link rel="stylesheet" href="reset.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="navbar.css">
+  <link rel="stylesheet" href="wallpaper-layer.css">
+  <link rel="stylesheet" href="zy.css">
+</head>
+<body data-page="zy">
+  <iframe id="wallpaper-frame" class="wallpaper-frame" src="taranto/index.html" aria-hidden="true" tabindex="-1"></iframe>
+  <div id="site-shell" class="site-shell">
+    <header class="site-header">
+      <nav class="site-nav" aria-label="主导航">
+        <a class="site-brand" href="zy.html" data-route-link>jgdx</a>
+        <ul class="nav-links">
+          <li><a class="nav-link" href="zy.html" data-nav="zy" data-route-link>主页</a></li>
+          <li><a class="nav-link" href="xm.html" data-nav="xm" data-route-link>项目</a></li>
+          <li><a class="nav-link" href="kfzrz.html" data-nav="kfzrz" data-route-link>开发者日志</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="view-root" class="view-root" data-view="zy">
+      <section class="home-view">
+        <p id="home-sentence" class="home-sentence"></p>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

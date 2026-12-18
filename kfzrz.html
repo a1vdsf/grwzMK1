@@ -1,0 +1,77 @@
+<!--
+文件：kfzrz.html
+状态：已实现。
+
+重要：本文件进入运行阶段后是「生成物」。
+  本地日志工具点击“发布/上传”时，会按 docs/ARCHITECTURE.md 与
+  tool/devlog/html/render_devlog_page.py 的约定，从 SQLite 整份重建真正的 kfzrz.html，
+  并只覆盖仓库与远端的这一份文件。不要把它当作长期手工编辑的模板源头。
+  当前为未发布前的初始外壳；日志工具发布时会整份覆盖本文件，以下标记即其结构约定。
+
+生成文档的固定外壳：
+  DOCTYPE；html lang="zh-CN" data-wallpaper-state="loading"；UTF-8；移动端 viewport。
+  title：开发者日志 · jgdx。
+  CSS 顺序：reset.css → theme.css → layout.css → navbar.css → wallpaper-layer.css → kfzrz.css。
+  末尾仅引入 <script type="module" src="js/main.js"></script>。
+  body data-page="kfzrz"：
+    iframe id="wallpaper-frame" class="wallpaper-frame" src="taranto/index.html"
+      aria-hidden="true" tabindex="-1"（仍为 body 第一个节点）；
+    div id="site-shell" class="site-shell"：
+      页头导航与 zy.html、xm.html 逐字相同的三链接标记；
+      main id="view-root" class="view-root" data-view="kfzrz"。
+
+main 内固定主体：
+  section.devlog-view aria-labelledby="devlog-title"：
+    h1 id="devlog-title" class="page-title"，文字「开发者日志」；
+    div id="devlog-list" class="devlog-list"。
+  日志按发布时间从新到旧；每篇 article.devlog-entry 包含：
+    封面：
+      合法封面 → figure.devlog-cover 内 img.devlog-cover__image，
+        src 是内嵌的 data:image/webp;base64,...，alt 为「<项目仓库名> 封面」；
+      无合法封面 → div.devlog-cover.devlog-cover--fallback，文字为项目仓库名或 jgdx。
+    正文区：time.devlog-time（datetime 为 ISO 发布时间，文本为 YYYY-MM-DD HH:mm）；
+            h2.devlog-entry__title；div.devlog-entry__content（转义后的纯文本，换行由 pre-wrap 保留）。
+  没有任何日志时显示 p.devlog-empty，文字「暂无日志」。
+  所有用户文字必须 HTML 转义，不能当标记插入，不加载外部脚本或远程图片。
+
+为什么不用 JS 拉日志：
+  日志在发布时已经静态生成，访客无需额外请求 JSON/SQLite；站内路由只取本文件的 main 内容。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN" data-wallpaper-state="loading">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开发者日志 · jgdx</title>
+  <link rel="stylesheet" href="reset.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="navbar.css">
+  <link rel="stylesheet" href="wallpaper-layer.css">
+  <link rel="stylesheet" href="kfzrz.css">
+</head>
+<body data-page="kfzrz">
+  <iframe id="wallpaper-frame" class="wallpaper-frame" src="taranto/index.html" aria-hidden="true" tabindex="-1"></iframe>
+  <div id="site-shell" class="site-shell">
+    <header class="site-header">
+      <nav class="site-nav" aria-label="主导航">
+        <a class="site-brand" href="zy.html" data-route-link>jgdx</a>
+        <ul class="nav-links">
+          <li><a class="nav-link" href="zy.html" data-nav="zy" data-route-link>主页</a></li>
+          <li><a class="nav-link" href="xm.html" data-nav="xm" data-route-link>项目</a></li>
+          <li><a class="nav-link" href="kfzrz.html" data-nav="kfzrz" data-route-link>开发者日志</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="view-root" class="view-root" data-view="kfzrz">
+      <section class="devlog-view" aria-labelledby="devlog-title">
+        <h1 id="devlog-title" class="page-title">开发者日志</h1>
+        <div id="devlog-list" class="devlog-list">
+          <p class="devlog-empty">暂无日志</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

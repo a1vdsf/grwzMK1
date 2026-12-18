@@ -1,0 +1,231 @@
+/*
+文件：xm.css
+状态：已实现。
+单一职责：项目列表页组件样式（.projects-view、.projects-status、.repo-list、.repo-card 及其字段）。
+
+实现要点：
+  1. .projects-view 通用纵向节奏；.page-title 的通用样式来自 layout.css，可只做本页微调。
+  2. .projects-status：加载提示为低干扰次要文字（可带轻量动效，reduced-motion 下停止）；
+     错误态与“重试”按钮需清晰可见但不刺眼；空态居中留白；成功渲染列表时状态区为空不占高度。
+     重试按钮由 JS 动态生成，类名 .retry-button，使用主题琥珀/玻璃控件样式，hover/active/focus-visible/禁用态齐全。
+  3. .repo-list：清除列表默认，CSS Grid 自适应卡片：桌面建议 2 列（更宽可 3 列），平板 1–2，手机 1 列；
+     卡片间距一致，不用 JS 布局。
+  4. .repo-card：深色半透明玻璃卡，背景模糊、细暖色边、圆角 --radius-card、内边距 --space-*、阴影；
+     hover 轻微提亮/上浮，不能导致网格抖动；卡片内容用 flex 纵向并合理断开长词；
+     卡片本身不是整个可点击区也可以，但名称外链必须明显可点且热区足够；focus-within 有清晰焦点环。
+  5. 字段层级：
+     .repo-card__name（h2 字号克制）、.repo-card__link（暖金/亮色、下划线 hover/focus、外链图标可省）；
+     .repo-card__description（正文色，过长多行，禁止单行省略到不可读，空值已由 JS 给「暂无描述」）；
+     .repo-card__meta 为横向可折行定义列表样式，标签小号弱化，值清晰；
+     .repo-card__language、.repo-card__stars、.repo-card__updated（time）各可独立强调。
+     颜色/字重/图标（可用纯 CSS 或内联文本标签，不加载图标库）在两个主题背景上都清楚。
+  6. 小屏至少 320px 宽不溢出：meta 自动换行，长语言名与长仓库名可断行（overflow-wrap:anywhere）。
+  7. 不写加载骨架假卡片；不写列表数据；不重复公共导航或壁纸状态规则。
+
+验收：2 列桌面/1 列手机；0 个仓库、加载中、失败重试、长描述、空描述、null 语言、0 Star 都视觉稳定。
+*/
+
+.projects-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.projects-status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.projects-status:not(:empty) {
+  padding: var(--space-4) 0;
+}
+
+.projects-status[data-state="loading"] {
+  animation: projects-status-pulse 1.6s ease-in-out infinite;
+}
+
+.projects-status[data-state="error"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(255, 138, 122, 0.4);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.retry-button {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: rgba(224, 164, 73, 0.18);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.retry-button:hover {
+  background: rgba(224, 164, 73, 0.32);
+}
+
+.retry-button:active {
+  transform: scale(0.98);
+}
+
+.retry-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.repo-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .repo-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.repo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-glass-strong);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.repo-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+}
+
+.repo-card:focus-within {
+  box-shadow: var(--shadow-card), var(--shadow-focus);
+}
+
+.repo-card__name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.repo-card__link {
+  color: var(--color-amber-soft);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.repo-card__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+span.repo-card__link {
+  color: var(--color-text);
+}
+
+.repo-card__description {
+  flex: 1 0 auto;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.repo-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.repo-meta__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.repo-meta__label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.repo-card__language,
+.repo-card__stars,
+.repo-card__updated {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.repo-card__language {
+  color: var(--color-amber-soft);
+}
+
+.repo-card__stars,
+.repo-card__updated {
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 720px) {
+  .repo-card {
+    padding: var(--space-4);
+  }
+}
+
+@keyframes projects-status-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-status[data-state="loading"] {
+    animation: none;
+  }
+
+  .repo-card,
+  .retry-button {
+    transition: none;
+  }
+
+  .repo-card:hover,
+  .retry-button:active {
+    transform: none;
+  }
+}

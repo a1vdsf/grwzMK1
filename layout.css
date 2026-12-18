@@ -1,0 +1,77 @@
+/*
+文件：layout.css
+状态：已实现。
+单一职责：全站基础排版与前景外壳/主体的通用布局；不写导航外观、壁纸层或各页面组件细节。
+
+实现要点：
+  1. html、body 占满视口；body 使用 --font-sans、基础字号与行高，文字色用主题令牌；
+     所有前景文字处在可读玻璃底或足够遮罩上，不直接裸压复杂壁纸导致不可读。
+  2. .site-shell 占满最小视口高度，使用纵向布局：页头导航在上，.view-root 占余下空间；
+     它是前景层，层级低于壁纸之后的自身内容，不遮挡固定导航的点击区域。
+     .site-shell 的可见性/淡入由 wallpaper-layer.css 管，本文件不重复设置 opacity。
+  3. .view-root：最大宽度变量为 --content-width，左右留白含移动端安全边距；宽度自适应；
+     不用固定像素高度卡死日志内容；滚动由文档正常承担。
+  4. .page-title：项目页与日志页的统一标题样式，留白克制；主页不使用它。
+  5. 可读性基础：长英文/URL/中文词换行策略；链接、focus-visible 的可访问轮廓基础；
+     小屏（约 720px 以下）缩小留白，不出现横向滚动，不用脆弱的固定定位高度。
+  6. 不在此处写 .nav-*、.repo-*、.devlog-*、.home-* 等组件专属选择器。
+
+验收：三页前景都是同一套纵向节奏；导航可点、内容可滚、窄屏无溢出。
+*/
+
+html,
+body {
+  min-height: 100%;
+  min-width: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-amber-soft);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.site-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+.view-root {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-title {
+  margin: 0 0 var(--space-5);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 720px) {
+  .view-root {
+    padding: var(--space-4) var(--space-3) var(--space-5);
+  }
+}

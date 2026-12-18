@@ -1,0 +1,127 @@
+/*
+文件：kfzrz.css
+状态：已实现。
+单一职责：开发者日志生成页的展示样式（.devlog-view、.devlog-list、.devlog-entry 及封面、时间、正文、空态）。
+
+实现要点：
+  1. .devlog-view：标题「开发者日志」用公共 .page-title；日志单列纵向，阅读宽度用 --content-width，
+     手机边距缩小；列表内边距与条目间距有呼吸感。
+  2. .devlog-list：flex 纵向或单列 grid，各条日志等宽；不横向排成多列影响长文阅读。
+  3. .devlog-entry：深色半透明玻璃文章卡（或首图全宽卡），圆角、边框、阴影同项目卡家族但更偏阅读；
+     卡片内堆叠顺序与生成 DOM 一致：封面 → 标题 → 时间 → 正文（视觉顺序可用 CSS 调整但不改变阅读顺序语义）。
+  4. .devlog-cover：margin 清零；宽 100%；aspect-ratio: 16 / 9；overflow: hidden；圆角与卡片契合；
+     .devlog-cover__image：display:block；width/height 100%；object-fit: cover；不得拉伸变形。
+  5. .devlog-cover.devlog-cover--fallback：同 16:9；用黄昏渐变 + 低对比装饰纹理或大号柔和首字，
+     居中显示传入的项目仓库名或 jgdx（.devlog-cover__fallback-text 可规划），文字可读、不溢出长仓库名。
+  6. .devlog-entry__title：暖白标题，字号层次清楚、长标题自然换行；.devlog-time：小号暖灰/暖金，允许等宽数字；
+     标题与时间的排版顺序/间距统一。
+  7. .devlog-entry__content：正文色高对比、行高宽松（约 1.8），white-space: pre-wrap 保留换行与空格，
+     overflow-wrap: anywhere 防长 URL 溢出；把用户输入当纯文本，不为其写 HTML 标记样式（无 markdown 类）。
+     段落/空行仅由生成文本换行控制；不加载外部字体/图片，只使用内嵌封面。
+  8. .devlog-empty：无日志时居中、低调提示「暂无日志」，有合理留白，不显示空气泡。
+  9. 可加打印简化样式但不必须；prefers-reduced-motion 下无多余动效；不出现横向滚动。
+  10. 不写公共导航、外壳、壁纸层规则。
+
+验收：1280×720 封面等比显示；无封面兜底不破版；长正文、连续长英文/URL、空行、多条、无日志、手机窄屏均正常。
+*/
+
+.devlog-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.devlog-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.devlog-entry {
+  --entry-pad: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-glass-strong);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-card);
+}
+
+.devlog-cover {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.devlog-cover__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.devlog-cover.devlog-cover--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  background:
+    radial-gradient(circle at 75% 25%, rgba(243, 210, 138, 0.25), transparent 55%),
+    var(--fallback-bg);
+  color: var(--color-amber-soft);
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 4vw, 2rem);
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  overflow-wrap: anywhere;
+}
+
+.devlog-time {
+  display: block;
+  padding: var(--space-4) var(--entry-pad) 0;
+  color: var(--color-amber-soft);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.devlog-entry__title {
+  margin: 0;
+  padding: var(--space-2) var(--entry-pad) 0;
+  color: var(--color-text);
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.devlog-entry__content {
+  margin: 0;
+  padding: var(--space-4) var(--entry-pad) var(--entry-pad);
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.devlog-empty {
+  margin: 0;
+  padding: var(--space-6) 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .devlog-entry {
+    --entry-pad: var(--space-4);
+  }
+}

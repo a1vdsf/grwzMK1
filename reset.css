@@ -1,0 +1,74 @@
+/*
+文件：reset.css
+状态：已实现。
+单一职责：只做跨浏览器的最小基础归零；不放任何主题色、版式或组件样式。
+
+实现要点：
+  1. 现代 box-sizing: border-box 规则作用于 html 及所有伪元素。
+  2. 清掉 html、body 与常见块元素的默认 margin / padding；不粗暴重置 ul 列表语义布局以外的必需属性。
+  3. 媒体元素 img、svg、iframe、canvas 设为可预测的块级显示，图片最大宽度受容器约束；不要裁掉壁纸 iframe 的全屏尺寸。
+  4. 表单控件按钮字体继承；链接颜色不在此处硬写，交给 theme / 组件样式。
+  5. 保留可访问性：不要全局 outline: none；不要禁用用户缩放；不要重置 reduced-motion 之外的用户偏好。
+  6. 本文件只含基础归零规则，不含主题与组件样式。
+
+边界：不触碰 taranto/ 内的样式；它运行在独立 iframe 文档里，与本样式隔离。
+*/
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+h1,
+h2,
+h3,
+p,
+figure,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+img,
+svg,
+canvas,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+iframe {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
